@@ -1,0 +1,527 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg-main: #0c0d10;
+    --card-bg: #14161d;
+    --border-color: #272a37;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-green: #22c55e;
+    --accent-red: #ef4444;
+    --accent-amber: #f59e0b;
+    --table-line: rgba(255, 255, 255, 0.1);
+}
+
+body.theme-notebook {
+    --bg-main: #e2e8f0;
+    --card-bg: #fcfcf9;
+    --border-color: #cbd5e1;
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --accent-blue: #1d4ed8;
+    --accent-green: #15803d;
+    --accent-red: #b91c1c;
+    --accent-amber: #b45309;
+    --table-line: rgba(71, 85, 105, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 80px 16px;
+    display: flex;
+    justify-content: center;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+body.theme-notebook {
+    background-image: 
+        linear-gradient(to right, rgba(180, 205, 237, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(180, 205, 237, 0.45) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.app-container {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.app-title-group h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.app-title-group p {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+.theme-toggle-btn {
+    padding: 6px 14px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.theme-toggle-btn:hover {
+    border-color: var(--accent-blue);
+}
+
+.panel-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+.control-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.control-item label {
+    font-weight: 500;
+}
+
+.num-input {
+    width: 58px;
+    padding: 6px 8px;
+    font-size: 14.5px;
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    text-align: center;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.num-input:focus {
+    border-color: var(--accent-blue);
+}
+
+select.app-select {
+    padding: 7px 12px;
+    font-size: 13.5px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    cursor: pointer;
+    outline: none;
+}
+
+.btn {
+    padding: 8px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+}
+
+.btn-primary {
+    background: var(--accent-blue);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--text-secondary);
+}
+
+.matrix-wrapper {
+    overflow-x: auto;
+    margin-top: 16px;
+    padding-bottom: 8px;
+}
+
+.math-input-table {
+    border-collapse: collapse;
+    margin: 0 auto;
+    font-family: 'Fira Code', monospace;
+}
+
+.math-input-table th, .math-input-table td {
+    border: 1px solid var(--border-color);
+    padding: 8px 10px;
+    text-align: center;
+    min-width: 72px;
+    height: 48px;
+}
+
+.math-input-table th {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.math-input-table td input, .math-input-table th input {
+    width: 60px;
+    padding: 5px 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 15px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+    outline: none;
+    transition: all 0.2s;
+}
+
+.math-input-table td input:focus, .math-input-table th input:focus {
+    border-color: var(--accent-blue);
+    background: var(--bg-main);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+
+.math-step-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.step-header-text {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.task-bullet-list {
+    list-style-type: disc;
+    padding-left: 24px;
+    line-height: 1.8;
+    font-size: 15px;
+    color: var(--text-primary);
+}
+
+.task-bullet-list li {
+    margin-bottom: 4px;
+}
+
+.task-balance-notice {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: rgba(245, 158, 11, 0.1);
+    border-left: 3px solid var(--accent-amber);
+    border-radius: 4px;
+    color: #fbbf24;
+    font-size: 15px;
+    overflow-x: auto;
+}
+
+.latex-table-container {
+    margin: 16px 0;
+    overflow-x: auto;
+    display: flex;
+    justify-content: flex-start;
+}
+
+.latex-transport-table {
+    border-collapse: collapse;
+    font-family: KaTeX_Main, "Times New Roman", serif;
+    font-size: 17px;
+    color: var(--text-primary);
+    min-width: 480px;
+    margin: 0 auto;
+}
+
+.latex-transport-table th, .latex-transport-table td {
+    padding: 16px 28px;
+    text-align: center;
+    position: relative;
+    border-bottom: 1px solid var(--table-line);
+}
+
+.latex-transport-table tr:last-child th, .latex-transport-table tr:last-child td {
+    border-bottom: none;
+}
+
+.latex-transport-table th.col-demand {
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text-primary);
+}
+
+.latex-transport-table th.row-supply {
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text-primary);
+    text-align: left;
+    padding-left: 12px;
+}
+
+.math-cell-content {
+    display: inline-block;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+}
+
+.math-cell-basic {
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--text-primary);
+}
+
+.math-cell-basic sup {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-left: 1px;
+}
+
+.math-cell-free {
+    font-weight: 400;
+    font-size: 16px;
+    color: var(--text-secondary);
+}
+
+.math-cell-entering {
+    font-size: 16px;
+    font-weight: 700;
+    color: #4ade80;
+}
+
+.math-cell-entering sup {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.sign-mark-plus {
+    color: #4ade80;
+    font-weight: 700;
+    margin-left: 4px;
+    font-size: 14.5px;
+}
+
+.sign-mark-minus {
+    color: #f87171;
+    font-weight: 700;
+    margin-left: 4px;
+    font-size: 14.5px;
+}
+
+.katex-display-wrapper {
+    margin: 8px 0;
+    text-align: center;
+    font-size: 17px;
+    overflow-x: auto;
+    padding: 6px 0;
+}
+
+.potentials-latex-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 36px;
+    margin: 12px 0 16px 0;
+    flex-wrap: wrap;
+    font-size: 16px;
+}
+
+.evaluations-latex-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 12px 0;
+    font-size: 16.5px;
+}
+
+.answer-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.answer-latex-row {
+    font-size: 17px;
+    margin: 10px 0;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    body {
+        padding: 16px 8px 48px 8px;
+    }
+
+    .app-container {
+        gap: 16px;
+    }
+
+    .app-header {
+        padding-bottom: 12px;
+    }
+
+    .app-title-group h1 {
+        font-size: 19px;
+    }
+
+    .app-title-group p {
+        font-size: 12.5px;
+    }
+
+    .panel-card {
+        padding: 14px 12px;
+        border-radius: 8px;
+    }
+
+    .controls-row {
+        gap: 12px;
+    }
+
+    .control-item {
+        font-size: 13px;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .num-input {
+        width: 64px;
+    }
+
+    select.app-select {
+        width: 100%;
+    }
+
+    .btn {
+        width: 100%;
+        justify-content: center;
+        padding: 9px 14px;
+        font-size: 13.5px;
+    }
+
+    .math-step-card {
+        padding: 20px 14px;
+        border-radius: 8px;
+        gap: 16px;
+    }
+
+    .step-header-text {
+        font-size: 16px;
+    }
+
+    .task-bullet-list {
+        font-size: 13.5px;
+        padding-left: 18px;
+        line-height: 1.6;
+    }
+
+    .latex-transport-table {
+        min-width: 100%;
+        font-size: 15px;
+    }
+
+    .latex-transport-table th, .latex-transport-table td {
+        padding: 10px 12px;
+    }
+
+    .math-cell-basic {
+        font-size: 15px;
+    }
+
+    .math-cell-basic sup {
+        font-size: 11px;
+    }
+
+    .math-cell-free {
+        font-size: 13.5px;
+    }
+
+    .potentials-latex-row {
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        font-size: 14px;
+    }
+
+    .katex-display-wrapper {
+        font-size: 14.5px;
+        padding: 4px 0;
+    }
+
+    .evaluations-latex-block {
+        font-size: 14px;
+    }
+
+    .answer-title {
+        font-size: 17px;
+    }
+
+    .answer-latex-row {
+        font-size: 14.5px;
+    }
+}
