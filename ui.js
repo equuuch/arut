@@ -2,7 +2,7 @@ const PRESETS = [
     {
         name: "Пример 1: Классическая задача (3×4)",
         m: 3, n: 4,
-        method: "northwest",
+        method: "min_cost",
         supplies: [60, 80, 100],
         demands: [40, 60, 80, 60],
         costs: [
@@ -96,19 +96,71 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btn-prev-step').addEventListener('click', () => {
-        if (currentStepIndex > 0) {
-            currentStepIndex--;
-            renderSolutionSteps();
-        }
+        goPrevStep();
     });
 
     document.getElementById('btn-next-step').addEventListener('click', () => {
-        if (currentStepIndex < currentSteps.length - 1) {
-            currentStepIndex++;
-            renderSolutionSteps();
+        goNextStep();
+    });
+
+    initStepSwipeAndKeys();
+});
+
+function goPrevStep() {
+    if (currentStepIndex > 0) {
+        currentStepIndex--;
+        renderSolutionSteps();
+    }
+}
+
+function goNextStep() {
+    if (currentStepIndex < currentSteps.length - 1) {
+        currentStepIndex++;
+        renderSolutionSteps();
+    }
+}
+
+function initStepSwipeAndKeys() {
+    const container = document.getElementById('steps-display-container');
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let ignoreSwipe = false;
+
+    container.addEventListener('touchstart', (e) => {
+        if (viewMode !== 'step' || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+
+        const scrollable = e.target.closest('.latex-table-container, .katex-display-wrapper, .potentials-latex-row, .evaluations-latex-block, .answer-latex-row, .task-balance-notice');
+        ignoreSwipe = Boolean(scrollable && scrollable.scrollWidth > scrollable.clientWidth + 4);
+    }, { passive: true });
+
+    container.addEventListener('touchend', (e) => {
+        if (viewMode !== 'step' || ignoreSwipe || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) {
+                goNextStep();
+            } else {
+                goPrevStep();
+            }
+        }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+        if (viewMode !== 'step' || !currentSteps.length) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+        if (e.key === 'ArrowLeft') {
+            goPrevStep();
+        } else if (e.key === 'ArrowRight') {
+            goNextStep();
         }
     });
-});
+}
 
 function initPresetDropdown() {
     const sel = document.getElementById('preset-selector');
@@ -347,9 +399,13 @@ function updateBalanceIndicator() {
     const balanced = Math.abs(rA - rB) < 1e-6;
 
     pill.className = `balance-pill ${balanced ? 'balanced' : 'unbalanced'}`;
-    pill.textContent = balanced
-        ? `∑A = ${rA} = ∑B`
-        : `∑A = ${rA} ≠ ∑B = ${rB}`;
+    if (balanced) {
+        pill.textContent = `Закрытая · ∑A = ${rA} = ∑B`;
+    } else if (rA < rB) {
+        pill.textContent = `Открытая (дефицит) · ∑A = ${rA} < ∑B = ${rB}`;
+    } else {
+        pill.textContent = `Открытая (избыток) · ∑A = ${rA} > ∑B = ${rB}`;
+    }
 }
 
 function loadPreset(idx) {
@@ -595,9 +651,15 @@ function renderBalanceCard(step) {
         dummyNotice = `<div class="task-balance-notice">${renderLatex(dummyTex, false)}</div>`;
     }
 
+    const isClosed = step.dummyRow === null && step.dummyCol === null;
+    const taskBadge = isClosed
+        ? `<span class="step-status-tag optimal">Закрытая задача</span>`
+        : `<span class="step-status-tag open-task">Открытая задача</span>`;
+
     return `
         <div class="step-header-row">
             <div class="step-header-text">Исходная задача</div>
+            ${taskBadge}
         </div>
         <ul class="task-bullet-list">
             <li>Запасы поставщиков: ${renderLatex(suppliesText, false)}.</li>

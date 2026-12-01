@@ -595,6 +595,11 @@ body {
     color: var(--accent-green);
 }
 
+.step-status-tag.open-task {
+    background: rgba(251, 191, 36, 0.14);
+    color: var(--accent-amber);
+}
+
 .task-bullet-list {
     list-style-type: disc;
     padding-left: 22px;
