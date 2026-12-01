@@ -31,26 +31,38 @@ document.addEventListener('DOMContentLoaded', () => {
     initPresetDropdown();
     renderInputMatrix(3, 4);
     loadPreset(0);
-    solveAndRender();
+    solveAndRender(false);
+
+    document.querySelectorAll('.stepper-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.target);
+            const delta = parseInt(btn.dataset.delta, 10);
+            const next = Math.max(1, Math.min(8, (parseInt(target.value, 10) || 1) + delta));
+            target.value = next;
+            const m = parseInt(document.getElementById('input-m').value, 10) || 3;
+            const n = parseInt(document.getElementById('input-n').value, 10) || 4;
+            renderInputMatrix(m, n);
+        });
+    });
 
     document.getElementById('btn-generate-grid').addEventListener('click', () => {
-        const m = parseInt(document.getElementById('input-m').value) || 3;
-        const n = parseInt(document.getElementById('input-n').value) || 4;
+        const m = parseInt(document.getElementById('input-m').value, 10) || 3;
+        const n = parseInt(document.getElementById('input-n').value, 10) || 4;
         renderInputMatrix(m, n);
     });
 
     document.getElementById('preset-selector').addEventListener('change', (e) => {
-        const idx = parseInt(e.target.value);
+        const idx = parseInt(e.target.value, 10);
         if (!isNaN(idx)) loadPreset(idx);
     });
 
     document.getElementById('btn-fill-example').addEventListener('click', () => {
-        const idx = parseInt(document.getElementById('preset-selector').value) || 0;
+        const idx = parseInt(document.getElementById('preset-selector').value, 10) || 0;
         loadPreset(idx);
     });
 
     document.getElementById('btn-solve').addEventListener('click', () => {
-        solveAndRender();
+        solveAndRender(true);
     });
 });
 
@@ -71,17 +83,37 @@ function renderInputMatrix(m, n) {
     document.getElementById('input-m').value = m;
     document.getElementById('input-n').value = n;
 
+    const prevSupplies = [];
+    const prevDemands = [];
+    const prevCosts = [];
+    for (let i = 0; i < 8; i++) {
+        const sEl = document.getElementById(`supply-${i}`);
+        prevSupplies[i] = sEl ? sEl.value : '';
+        prevCosts[i] = [];
+        for (let j = 0; j < 8; j++) {
+            const cEl = document.getElementById(`cost-${i}-${j}`);
+            prevCosts[i][j] = cEl ? cEl.value : '';
+        }
+    }
+    for (let j = 0; j < 8; j++) {
+        const dEl = document.getElementById(`demand-${j}`);
+        prevDemands[j] = dEl ? dEl.value : '';
+    }
+
     const table = document.getElementById('input-matrix-table');
     table.innerHTML = '';
 
     const headerRow = document.createElement('tr');
     const cornerTh = document.createElement('th');
-    cornerTh.innerHTML = 'A \\ B';
+    cornerTh.className = 'corner-cell';
+    cornerTh.textContent = 'A \\ B';
     headerRow.appendChild(cornerTh);
 
     for (let j = 0; j < n; j++) {
         const th = document.createElement('th');
-        th.innerHTML = `B<sub>${j+1}</sub><br><input type="number" step="any" min="0" id="demand-${j}" placeholder="B${j+1}">`;
+        th.className = 'demand-cell';
+        const val = prevDemands[j] !== '' ? prevDemands[j] : '';
+        th.innerHTML = `<span class="cell-tag">B<sub>${j+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="demand-${j}" placeholder="0" value="${val}">`;
         headerRow.appendChild(th);
     }
     table.appendChild(headerRow);
@@ -89,22 +121,60 @@ function renderInputMatrix(m, n) {
     for (let i = 0; i < m; i++) {
         const tr = document.createElement('tr');
         const th = document.createElement('th');
-        th.innerHTML = `A<sub>${i+1}</sub> <input type="number" step="any" min="0" id="supply-${i}" placeholder="A${i+1}">`;
+        th.className = 'supply-cell';
+        const sVal = prevSupplies[i] !== '' ? prevSupplies[i] : '';
+        th.innerHTML = `<div class="supply-inner"><span class="cell-tag">A<sub>${i+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="supply-${i}" placeholder="0" value="${sVal}"></div>`;
         tr.appendChild(th);
 
         for (let j = 0; j < n; j++) {
             const td = document.createElement('td');
-            td.innerHTML = `<input type="number" step="any" min="0" id="cost-${i}-${j}" placeholder="c${i+1}${j+1}">`;
+            const cVal = (prevCosts[i] && prevCosts[i][j] !== '') ? prevCosts[i][j] : '';
+            td.innerHTML = `<input type="number" step="any" min="0" inputmode="decimal" id="cost-${i}-${j}" placeholder="0" value="${cVal}">`;
             tr.appendChild(td);
         }
         table.appendChild(tr);
     }
+
+    table.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', updateBalanceIndicator);
+    });
+    updateBalanceIndicator();
+}
+
+function updateBalanceIndicator() {
+    const pill = document.getElementById('live-balance-pill');
+    if (!pill) return;
+
+    const m = parseInt(document.getElementById('input-m').value, 10) || 0;
+    const n = parseInt(document.getElementById('input-n').value, 10) || 0;
+
+    let sumA = 0;
+    let sumB = 0;
+    for (let i = 0; i < m; i++) {
+        const v = parseFloat(document.getElementById(`supply-${i}`)?.value);
+        if (!isNaN(v)) sumA += v;
+    }
+    for (let j = 0; j < n; j++) {
+        const v = parseFloat(document.getElementById(`demand-${j}`)?.value);
+        if (!isNaN(v)) sumB += v;
+    }
+
+    const rA = Math.round(sumA * 10000) / 10000;
+    const rB = Math.round(sumB * 10000) / 10000;
+    const balanced = Math.abs(rA - rB) < 1e-6;
+
+    pill.className = `balance-pill ${balanced ? 'balanced' : 'unbalanced'}`;
+    pill.textContent = balanced
+        ? `∑A = ${rA} = ∑B`
+        : `∑A = ${rA} ≠ ∑B = ${rB}`;
 }
 
 function loadPreset(idx) {
     const p = PRESETS[idx];
     if (!p) return;
 
+    document.getElementById('input-m').value = p.m;
+    document.getElementById('input-n').value = p.n;
     renderInputMatrix(p.m, p.n);
 
     if (p.method) {
@@ -127,11 +197,13 @@ function loadPreset(idx) {
             if (el) el.value = p.costs[i][j];
         }
     }
+
+    updateBalanceIndicator();
 }
 
 function readInputData() {
-    const m = parseInt(document.getElementById('input-m').value);
-    const n = parseInt(document.getElementById('input-n').value);
+    const m = parseInt(document.getElementById('input-m').value, 10);
+    const n = parseInt(document.getElementById('input-n').value, 10);
     const method = document.getElementById('method-selector').value;
 
     const supplies = [];
@@ -174,32 +246,48 @@ function renderLatex(tex, isDisplay = true) {
     return tex;
 }
 
-function solveAndRender() {
+function solveAndRender(shouldScroll = true) {
     try {
         const data = readInputData();
         const solver = new TransportationSolver(data.costs, data.supplies, data.demands, data.method);
         currentSteps = solver.solve();
 
         const container = document.getElementById('steps-display-container');
+        const navPills = document.getElementById('step-nav-pills');
         container.innerHTML = '';
-        document.getElementById('solution-section').style.display = 'block';
+        navPills.innerHTML = '';
+        document.getElementById('solution-section').style.display = 'flex';
 
         currentSteps.forEach((step, idx) => {
+            const cardId = `step-card-${idx}`;
             const card = document.createElement('div');
             card.className = 'math-step-card';
+            card.id = cardId;
+
+            const pill = document.createElement('a');
+            pill.className = 'nav-pill';
+            pill.href = `#${cardId}`;
 
             if (step.type === 'balance') {
                 card.innerHTML = renderBalanceCard(step);
+                pill.textContent = 'Условие';
             } else if (step.type === 'iteration') {
                 card.innerHTML = renderIterationCard(step);
+                pill.textContent = step.title;
             } else if (step.type === 'final_answer') {
+                card.classList.add('is-answer-card');
                 card.innerHTML = renderFinalAnswerCard(step);
+                pill.textContent = 'Ответ';
+                pill.classList.add('is-answer');
             }
 
+            navPills.appendChild(pill);
             container.appendChild(card);
         });
 
-        document.getElementById('solution-section').scrollIntoView({ behavior: 'smooth' });
+        if (shouldScroll) {
+            document.getElementById('solution-section').scrollIntoView({ behavior: 'smooth' });
+        }
     } catch (err) {
         alert("Ошибка: " + err.message);
     }
@@ -226,7 +314,9 @@ function renderBalanceCard(step) {
     }
 
     return `
-        <div class="step-header-text">Исходная задача</div>
+        <div class="step-header-row">
+            <div class="step-header-text">Исходная задача</div>
+        </div>
         <ul class="task-bullet-list">
             <li>Запасы поставщиков: ${renderLatex(suppliesText, false)}.</li>
             <li>Потребности потребителей: ${renderLatex(demandsText, false)}.</li>
@@ -235,7 +325,7 @@ function renderBalanceCard(step) {
         <div class="katex-display-wrapper">
             ${renderLatex(matrixLatex, true)}
         </div>
-        <div style="font-size: 15px; color: var(--text-secondary); margin-top: -6px;">
+        <div style="font-size: 14.5px; color: var(--text-secondary);">
             (Начальный опорный план построен ${methodName}).
         </div>
         ${dummyNotice}
@@ -316,8 +406,15 @@ function renderIterationCard(step) {
 
     const deltasLatex = `\\begin{aligned} ${deltasLatexRows} \\end{aligned}`;
 
+    const statusBadge = step.isOptimal
+        ? `<span class="step-status-tag optimal">Оптимальный план</span>`
+        : `<span class="step-status-tag">Пересчёт цикла</span>`;
+
     return `
-        <div class="step-header-text">${step.title}</div>
+        <div class="step-header-row">
+            <div class="step-header-text">${step.title}</div>
+            ${statusBadge}
+        </div>
         ${tableHtml}
         
         <div class="katex-display-wrapper">
@@ -344,7 +441,7 @@ function renderFinalAnswerCard(step) {
         <div class="answer-latex-row">
             ${renderLatex(finalAnswerLatex, true)}
         </div>
-        <div class="answer-latex-row" style="font-weight: 700; color: #4ade80;">
+        <div class="answer-latex-row answer-fmin">
             ${renderLatex(fMinLatex, true)}
         </div>
     `;
