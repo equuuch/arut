@@ -25,13 +25,21 @@ const PRESETS = [
     }
 ];
 
+const STORAGE_KEY = 'arut_transport_state_v1';
+
 let currentSteps = [];
+let viewMode = 'all';
+let currentStepIndex = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
     initPresetDropdown();
-    renderInputMatrix(3, 4);
-    loadPreset(0);
-    solveAndRender(false);
+
+    if (!restoreStateFromStorage()) {
+        renderInputMatrix(3, 4);
+        loadPreset(0);
+    }
+
+    tryAutoSolve();
 
     document.querySelectorAll('.stepper-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -42,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const m = parseInt(document.getElementById('input-m').value, 10) || 3;
             const n = parseInt(document.getElementById('input-n').value, 10) || 4;
             renderInputMatrix(m, n);
+            saveStateToStorage();
         });
     });
 
@@ -49,6 +58,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const m = parseInt(document.getElementById('input-m').value, 10) || 3;
         const n = parseInt(document.getElementById('input-n').value, 10) || 4;
         renderInputMatrix(m, n);
+        saveStateToStorage();
+    });
+
+    document.getElementById('method-selector').addEventListener('change', () => {
+        saveStateToStorage();
     });
 
     document.getElementById('preset-selector').addEventListener('change', (e) => {
@@ -61,8 +75,38 @@ document.addEventListener('DOMContentLoaded', () => {
         loadPreset(idx);
     });
 
+    document.getElementById('btn-clear').addEventListener('click', () => {
+        clearMatrix();
+    });
+
+    document.getElementById('btn-random').addEventListener('click', () => {
+        generateRandomProblem();
+    });
+
     document.getElementById('btn-solve').addEventListener('click', () => {
         solveAndRender(true);
+    });
+
+    document.getElementById('mode-all').addEventListener('click', () => {
+        setViewMode('all');
+    });
+
+    document.getElementById('mode-step').addEventListener('click', () => {
+        setViewMode('step');
+    });
+
+    document.getElementById('btn-prev-step').addEventListener('click', () => {
+        if (currentStepIndex > 0) {
+            currentStepIndex--;
+            renderSolutionSteps();
+        }
+    });
+
+    document.getElementById('btn-next-step').addEventListener('click', () => {
+        if (currentStepIndex < currentSteps.length - 1) {
+            currentStepIndex++;
+            renderSolutionSteps();
+        }
     });
 });
 
@@ -77,7 +121,80 @@ function initPresetDropdown() {
     });
 }
 
-function renderInputMatrix(m, n) {
+function saveStateToStorage() {
+    try {
+        const m = parseInt(document.getElementById('input-m').value, 10) || 3;
+        const n = parseInt(document.getElementById('input-n').value, 10) || 4;
+        const method = document.getElementById('method-selector').value;
+
+        const supplies = [];
+        for (let i = 0; i < m; i++) {
+            supplies.push(document.getElementById(`supply-${i}`)?.value ?? '');
+        }
+        const demands = [];
+        for (let j = 0; j < n; j++) {
+            demands.push(document.getElementById(`demand-${j}`)?.value ?? '');
+        }
+        const costs = [];
+        for (let i = 0; i < m; i++) {
+            const row = [];
+            for (let j = 0; j < n; j++) {
+                row.push(document.getElementById(`cost-${i}-${j}`)?.value ?? '');
+            }
+            costs.push(row);
+        }
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ m, n, method, supplies, demands, costs }));
+    } catch (e) {}
+}
+
+function restoreStateFromStorage() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const state = JSON.parse(raw);
+        if (!state || !state.m || !state.n) return false;
+
+        document.getElementById('input-m').value = state.m;
+        document.getElementById('input-n').value = state.n;
+        if (state.method) {
+            document.getElementById('method-selector').value = state.method;
+        }
+        renderInputMatrix(state.m, state.n, true);
+
+        for (let i = 0; i < state.m; i++) {
+            const el = document.getElementById(`supply-${i}`);
+            if (el && state.supplies && state.supplies[i] !== undefined) el.value = state.supplies[i];
+        }
+        for (let j = 0; j < state.n; j++) {
+            const el = document.getElementById(`demand-${j}`);
+            if (el && state.demands && state.demands[j] !== undefined) el.value = state.demands[j];
+        }
+        for (let i = 0; i < state.m; i++) {
+            for (let j = 0; j < state.n; j++) {
+                const el = document.getElementById(`cost-${i}-${j}`);
+                if (el && state.costs && state.costs[i] && state.costs[i][j] !== undefined) {
+                    el.value = state.costs[i][j];
+                }
+            }
+        }
+        updateBalanceIndicator();
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function tryAutoSolve() {
+    try {
+        readInputData();
+        solveAndRender(false);
+    } catch (e) {
+        document.getElementById('solution-section').style.display = 'none';
+    }
+}
+
+function renderInputMatrix(m, n, skipPreserve = false) {
     m = Math.max(1, Math.min(8, m));
     n = Math.max(1, Math.min(8, n));
     document.getElementById('input-m').value = m;
@@ -86,18 +203,20 @@ function renderInputMatrix(m, n) {
     const prevSupplies = [];
     const prevDemands = [];
     const prevCosts = [];
-    for (let i = 0; i < 8; i++) {
-        const sEl = document.getElementById(`supply-${i}`);
-        prevSupplies[i] = sEl ? sEl.value : '';
-        prevCosts[i] = [];
-        for (let j = 0; j < 8; j++) {
-            const cEl = document.getElementById(`cost-${i}-${j}`);
-            prevCosts[i][j] = cEl ? cEl.value : '';
+    if (!skipPreserve) {
+        for (let i = 0; i < 8; i++) {
+            const sEl = document.getElementById(`supply-${i}`);
+            prevSupplies[i] = sEl ? sEl.value : '';
+            prevCosts[i] = [];
+            for (let j = 0; j < 8; j++) {
+                const cEl = document.getElementById(`cost-${i}-${j}`);
+                prevCosts[i][j] = cEl ? cEl.value : '';
+            }
         }
-    }
-    for (let j = 0; j < 8; j++) {
-        const dEl = document.getElementById(`demand-${j}`);
-        prevDemands[j] = dEl ? dEl.value : '';
+        for (let j = 0; j < 8; j++) {
+            const dEl = document.getElementById(`demand-${j}`);
+            prevDemands[j] = dEl ? dEl.value : '';
+        }
     }
 
     const table = document.getElementById('input-matrix-table');
@@ -112,7 +231,7 @@ function renderInputMatrix(m, n) {
     for (let j = 0; j < n; j++) {
         const th = document.createElement('th');
         th.className = 'demand-cell';
-        const val = prevDemands[j] !== '' ? prevDemands[j] : '';
+        const val = (!skipPreserve && prevDemands[j] !== '') ? prevDemands[j] : '';
         th.innerHTML = `<span class="cell-tag">B<sub>${j+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="demand-${j}" placeholder="0" value="${val}">`;
         headerRow.appendChild(th);
     }
@@ -122,13 +241,13 @@ function renderInputMatrix(m, n) {
         const tr = document.createElement('tr');
         const th = document.createElement('th');
         th.className = 'supply-cell';
-        const sVal = prevSupplies[i] !== '' ? prevSupplies[i] : '';
+        const sVal = (!skipPreserve && prevSupplies[i] !== '') ? prevSupplies[i] : '';
         th.innerHTML = `<div class="supply-inner"><span class="cell-tag">A<sub>${i+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="supply-${i}" placeholder="0" value="${sVal}"></div>`;
         tr.appendChild(th);
 
         for (let j = 0; j < n; j++) {
             const td = document.createElement('td');
-            const cVal = (prevCosts[i] && prevCosts[i][j] !== '') ? prevCosts[i][j] : '';
+            const cVal = (!skipPreserve && prevCosts[i] && prevCosts[i][j] !== '') ? prevCosts[i][j] : '';
             td.innerHTML = `<input type="number" step="any" min="0" inputmode="decimal" id="cost-${i}-${j}" placeholder="0" value="${cVal}">`;
             tr.appendChild(td);
         }
@@ -136,9 +255,73 @@ function renderInputMatrix(m, n) {
     }
 
     table.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('input', updateBalanceIndicator);
+        inp.addEventListener('input', () => {
+            updateBalanceIndicator();
+            saveStateToStorage();
+        });
     });
     updateBalanceIndicator();
+}
+
+function clearMatrix() {
+    const m = parseInt(document.getElementById('input-m').value, 10) || 3;
+    const n = parseInt(document.getElementById('input-n').value, 10) || 4;
+    for (let i = 0; i < m; i++) {
+        const sEl = document.getElementById(`supply-${i}`);
+        if (sEl) sEl.value = '';
+        for (let j = 0; j < n; j++) {
+            const cEl = document.getElementById(`cost-${i}-${j}`);
+            if (cEl) cEl.value = '';
+        }
+    }
+    for (let j = 0; j < n; j++) {
+        const dEl = document.getElementById(`demand-${j}`);
+        if (dEl) dEl.value = '';
+    }
+    updateBalanceIndicator();
+    saveStateToStorage();
+    document.getElementById('solution-section').style.display = 'none';
+}
+
+function generateRandomProblem() {
+    const m = parseInt(document.getElementById('input-m').value, 10) || 3;
+    const n = parseInt(document.getElementById('input-n').value, 10) || 4;
+
+    const supplies = [];
+    let total = 0;
+    for (let i = 0; i < m; i++) {
+        const val = (Math.floor(Math.random() * 8) + 2) * 10;
+        supplies.push(val);
+        total += val;
+    }
+
+    const demands = new Array(n).fill(10);
+    let remaining = total - n * 10;
+    while (remaining > 0) {
+        const idx = Math.floor(Math.random() * n);
+        const chunk = Math.min(remaining, (Math.floor(Math.random() * 4) + 1) * 10);
+        demands[idx] += chunk;
+        remaining -= chunk;
+    }
+    if (remaining < 0) {
+        supplies[0] += Math.abs(remaining);
+    }
+
+    for (let i = 0; i < m; i++) {
+        const sEl = document.getElementById(`supply-${i}`);
+        if (sEl) sEl.value = supplies[i];
+        for (let j = 0; j < n; j++) {
+            const cEl = document.getElementById(`cost-${i}-${j}`);
+            if (cEl) cEl.value = Math.floor(Math.random() * 9) + 1;
+        }
+    }
+    for (let j = 0; j < n; j++) {
+        const dEl = document.getElementById(`demand-${j}`);
+        if (dEl) dEl.value = demands[j];
+    }
+
+    updateBalanceIndicator();
+    saveStateToStorage();
 }
 
 function updateBalanceIndicator() {
@@ -175,7 +358,7 @@ function loadPreset(idx) {
 
     document.getElementById('input-m').value = p.m;
     document.getElementById('input-n').value = p.n;
-    renderInputMatrix(p.m, p.n);
+    renderInputMatrix(p.m, p.n, true);
 
     if (p.method) {
         document.getElementById('method-selector').value = p.method;
@@ -199,6 +382,7 @@ function loadPreset(idx) {
     }
 
     updateBalanceIndicator();
+    saveStateToStorage();
 }
 
 function readInputData() {
@@ -246,22 +430,56 @@ function renderLatex(tex, isDisplay = true) {
     return tex;
 }
 
+function setViewMode(mode) {
+    viewMode = mode;
+    document.getElementById('mode-all').classList.toggle('active', mode === 'all');
+    document.getElementById('mode-step').classList.toggle('active', mode === 'step');
+    renderSolutionSteps();
+}
+
 function solveAndRender(shouldScroll = true) {
     try {
         const data = readInputData();
+        saveStateToStorage();
         const solver = new TransportationSolver(data.costs, data.supplies, data.demands, data.method);
         currentSteps = solver.solve();
+        currentStepIndex = 0;
 
-        const container = document.getElementById('steps-display-container');
-        const navPills = document.getElementById('step-nav-pills');
-        container.innerHTML = '';
-        navPills.innerHTML = '';
         document.getElementById('solution-section').style.display = 'flex';
+        renderSolutionSteps();
+
+        if (shouldScroll) {
+            document.getElementById('solution-section').scrollIntoView({ behavior: 'smooth' });
+        }
+    } catch (err) {
+        alert("Ошибка: " + err.message);
+    }
+}
+
+function renderSolutionSteps() {
+    if (!currentSteps.length) return;
+
+    const container = document.getElementById('steps-display-container');
+    const navPills = document.getElementById('step-nav-pills');
+    const stepperBar = document.getElementById('stepper-bar');
+    container.innerHTML = '';
+    navPills.innerHTML = '';
+
+    if (viewMode === 'step') {
+        navPills.style.display = 'none';
+        stepperBar.style.display = 'flex';
+        document.getElementById('step-counter').textContent = `${currentStepIndex + 1} / ${currentSteps.length}`;
+        document.getElementById('btn-prev-step').disabled = currentStepIndex === 0;
+        document.getElementById('btn-next-step').disabled = currentStepIndex === currentSteps.length - 1;
+
+        container.appendChild(buildStepCard(currentSteps[currentStepIndex], currentStepIndex));
+    } else {
+        stepperBar.style.display = 'none';
+        navPills.style.display = 'flex';
 
         currentSteps.forEach((step, idx) => {
             const cardId = `step-card-${idx}`;
-            const card = document.createElement('div');
-            card.className = 'math-step-card';
+            const card = buildStepCard(step, idx);
             card.id = cardId;
 
             const pill = document.createElement('a');
@@ -269,14 +487,10 @@ function solveAndRender(shouldScroll = true) {
             pill.href = `#${cardId}`;
 
             if (step.type === 'balance') {
-                card.innerHTML = renderBalanceCard(step);
                 pill.textContent = 'Условие';
             } else if (step.type === 'iteration') {
-                card.innerHTML = renderIterationCard(step);
                 pill.textContent = step.title;
             } else if (step.type === 'final_answer') {
-                card.classList.add('is-answer-card');
-                card.innerHTML = renderFinalAnswerCard(step);
                 pill.textContent = 'Ответ';
                 pill.classList.add('is-answer');
             }
@@ -284,12 +498,80 @@ function solveAndRender(shouldScroll = true) {
             navPills.appendChild(pill);
             container.appendChild(card);
         });
+    }
+}
 
-        if (shouldScroll) {
-            document.getElementById('solution-section').scrollIntoView({ behavior: 'smooth' });
-        }
-    } catch (err) {
-        alert("Ошибка: " + err.message);
+function buildStepCard(step, idx) {
+    const card = document.createElement('div');
+    card.className = 'math-step-card';
+
+    if (step.type === 'balance') {
+        card.innerHTML = renderBalanceCard(step);
+    } else if (step.type === 'iteration') {
+        card.innerHTML = renderIterationCard(step);
+    } else if (step.type === 'final_answer') {
+        card.classList.add('is-answer-card');
+        card.innerHTML = renderFinalAnswerCard(step);
+        bindCopyButtons(card, step);
+    }
+
+    return card;
+}
+
+function copyTextToClipboard(text, btn) {
+    const markCopied = () => {
+        const orig = btn.textContent;
+        btn.textContent = 'Скопировано!';
+        btn.classList.add('btn-copied');
+        setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('btn-copied');
+        }, 1600);
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+            fallbackCopy(text, markCopied);
+        });
+    } else {
+        fallbackCopy(text, markCopied);
+    }
+}
+
+function fallbackCopy(text, onDone) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+        document.execCommand('copy');
+        onDone();
+    } catch (e) {}
+    document.body.removeChild(ta);
+}
+
+function bindCopyButtons(card, step) {
+    const btnText = card.querySelector('.btn-copy-text');
+    const btnLatex = card.querySelector('.btn-copy-latex');
+
+    if (btnText) {
+        btnText.addEventListener('click', () => {
+            const plain = step.finalShipments
+                .map(s => `x(${s.i + 1},${s.j + 1}) = ${s.amount}`)
+                .join('; ') + `\nF_min = ${step.finalF}`;
+            copyTextToClipboard(plain, btnText);
+        });
+    }
+
+    if (btnLatex) {
+        btnLatex.addEventListener('click', () => {
+            const shipmentsLatex = step.finalShipments.map(s => s.latexVar).join('; \\quad ');
+            const latex = `$$${shipmentsLatex}$$\n$$F_{\\min} = ${step.finalF}$$`;
+            copyTextToClipboard(latex, btnLatex);
+        });
     }
 }
 
@@ -437,7 +719,13 @@ function renderFinalAnswerCard(step) {
     const fMinLatex = `F_{\\min} = ${step.finalF}`;
 
     return `
-        <div class="answer-title">Ответ:</div>
+        <div class="step-header-row">
+            <div class="answer-title">Ответ:</div>
+            <div class="copy-actions">
+                <button type="button" class="btn btn-secondary btn-xs btn-copy-text">Копировать ответ</button>
+                <button type="button" class="btn btn-ghost btn-xs btn-copy-latex">Копировать LaTeX</button>
+            </div>
+        </div>
         <div class="answer-latex-row">
             ${renderLatex(finalAnswerLatex, true)}
         </div>
