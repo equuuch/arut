@@ -55,12 +55,28 @@
             </div>
 
             <div class="matrix-section">
-                <div class="matrix-header">
-                    <span class="matrix-title">Тарифы c<sub>ij</sub>, запасы A<sub>i</sub> и потребности B<sub>j</sub></span>
-                    <div id="live-balance-pill" class="balance-pill"></div>
+                <div class="vector-block">
+                    <div class="matrix-header">
+                        <span class="matrix-title">Запасы поставщиков A<sub>i</sub></span>
+                        <div id="live-balance-pill" class="balance-pill"></div>
+                    </div>
+                    <div id="supplies-chips" class="vector-grid"></div>
                 </div>
-                <div class="matrix-scroll">
-                    <table class="input-grid-table" id="input-matrix-table"></table>
+
+                <div class="vector-block">
+                    <div class="matrix-header">
+                        <span class="matrix-title">Потребности потребителей B<sub>j</sub></span>
+                    </div>
+                    <div id="demands-chips" class="vector-grid"></div>
+                </div>
+
+                <div class="vector-block">
+                    <div class="matrix-header">
+                        <span class="matrix-title">Матрица тарифов C<sub>m×n</sub></span>
+                    </div>
+                    <div class="matrix-scroll">
+                        <table class="cost-grid-table" id="input-matrix-table"></table>
+                    </div>
                 </div>
             </div>
 

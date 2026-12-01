@@ -268,9 +268,15 @@ body {
 .matrix-section {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding-top: 4px;
+    gap: 16px;
+    padding-top: 14px;
     border-top: 1px solid var(--border-subtle);
+}
+
+.vector-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .matrix-header {
@@ -279,17 +285,16 @@ body {
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding-top: 12px;
 }
 
 .matrix-title {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
 }
 
 .balance-pill {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     font-family: 'Fira Code', monospace;
     padding: 4px 10px;
@@ -311,89 +316,60 @@ body {
     border-color: rgba(251, 191, 36, 0.25);
 }
 
-.matrix-scroll {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 6px;
-    border-radius: var(--radius-md);
-}
-
-.input-grid-table {
-    border-collapse: separate;
-    border-spacing: 6px;
-    margin: 0 auto;
-    font-family: 'Fira Code', monospace;
-}
-
-.input-grid-table th,
-.input-grid-table td {
-    text-align: center;
-    vertical-align: middle;
-}
-
-.input-grid-table th.corner-cell {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-muted);
-    padding: 6px 10px;
-    min-width: 72px;
-}
-
-.input-grid-table th.demand-cell {
-    background: rgba(59, 130, 246, 0.08);
-    border: 1px solid rgba(59, 130, 246, 0.2);
-    border-radius: var(--radius-sm);
-    padding: 6px;
-    min-width: 72px;
-}
-
-.input-grid-table th.supply-cell {
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.2);
-    border-radius: var(--radius-sm);
-    padding: 6px 8px;
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    backdrop-filter: blur(8px);
-}
-
-.cell-tag {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: 3px;
-}
-
-.supply-inner {
+.vector-grid {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vector-chip {
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-}
-
-.supply-inner .cell-tag {
-    margin-bottom: 0;
-    min-width: 24px;
-}
-
-.input-grid-table td {
     background: var(--bg-input);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
-    padding: 4px;
+    height: 40px;
+    overflow: hidden;
     transition: border-color 0.15s;
 }
 
-.input-grid-table td:focus-within {
+.vector-chip.supply-chip {
+    border-color: rgba(16, 185, 129, 0.28);
+}
+
+.vector-chip.supply-chip .vector-chip-label {
+    background: rgba(16, 185, 129, 0.12);
+    color: #6ee7b7;
+}
+
+.vector-chip.demand-chip {
+    border-color: rgba(59, 130, 246, 0.28);
+}
+
+.vector-chip.demand-chip .vector-chip-label {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
+}
+
+.vector-chip:focus-within {
     border-color: var(--accent-primary);
 }
 
-.input-grid-table input {
+.vector-chip-label {
+    height: 100%;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: 'Fira Code', monospace;
+}
+
+.vector-chip input {
     width: 60px;
-    height: 36px;
+    height: 100%;
     border: none;
-    border-radius: 6px;
     background: transparent;
     color: var(--text-primary);
     text-align: center;
@@ -401,13 +377,55 @@ body {
     font-weight: 600;
     font-family: 'Fira Code', monospace;
     outline: none;
+    -moz-appearance: textfield;
 }
 
-.input-grid-table th.demand-cell input,
-.input-grid-table th.supply-cell input {
-    background: rgba(0, 0, 0, 0.22);
-    height: 32px;
-    width: 58px;
+.matrix-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+}
+
+.cost-grid-table {
+    border-collapse: collapse;
+    margin: 0 auto;
+    font-family: 'Fira Code', monospace;
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.cost-grid-table td {
+    border: 1px solid var(--border-subtle);
+    padding: 0;
+    transition: background-color 0.15s;
+}
+
+.cost-grid-table td:focus-within {
+    background: rgba(59, 130, 246, 0.12);
+}
+
+.cost-grid-table input {
+    width: 64px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    text-align: center;
+    font-size: 15.5px;
+    font-weight: 600;
+    font-family: 'Fira Code', monospace;
+    outline: none;
+    -moz-appearance: textfield;
+}
+
+.vector-chip input::-webkit-outer-spin-button,
+.vector-chip input::-webkit-inner-spin-button,
+.cost-grid-table input::-webkit-outer-spin-button,
+.cost-grid-table input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 .actions-bar {
@@ -788,23 +806,30 @@ body {
     }
 
     .stepper-input,
-    .input-grid-table input {
+    .vector-chip input,
+    .cost-grid-table input {
         font-size: 16px;
     }
 
-    .input-grid-table {
-        border-spacing: 4px;
+    .vector-chip {
+        height: 42px;
+        flex: 1 1 calc(50% - 4px);
+        max-width: calc(50% - 4px);
     }
 
-    .input-grid-table input {
-        width: 52px;
-        height: 38px;
+    .vector-chip input {
+        width: 100%;
+        min-width: 0;
     }
 
-    .input-grid-table th.demand-cell input,
-    .input-grid-table th.supply-cell input {
-        width: 50px;
-        height: 34px;
+    .cost-grid-table {
+        width: 100%;
+    }
+
+    .cost-grid-table input {
+        width: 100%;
+        min-width: 44px;
+        height: 44px;
     }
 
     .actions-bar {

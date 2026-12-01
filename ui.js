@@ -219,42 +219,42 @@ function renderInputMatrix(m, n, skipPreserve = false) {
         }
     }
 
+    const suppliesBox = document.getElementById('supplies-chips');
+    const demandsBox = document.getElementById('demands-chips');
     const table = document.getElementById('input-matrix-table');
+    suppliesBox.innerHTML = '';
+    demandsBox.innerHTML = '';
     table.innerHTML = '';
 
-    const headerRow = document.createElement('tr');
-    const cornerTh = document.createElement('th');
-    cornerTh.className = 'corner-cell';
-    cornerTh.textContent = 'A \\ B';
-    headerRow.appendChild(cornerTh);
+    for (let i = 0; i < m; i++) {
+        const sVal = (!skipPreserve && prevSupplies[i] !== '') ? prevSupplies[i] : '';
+        const chip = document.createElement('div');
+        chip.className = 'vector-chip supply-chip';
+        chip.innerHTML = `<span class="vector-chip-label">A<sub>${i+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="supply-${i}" placeholder="0" value="${sVal}">`;
+        suppliesBox.appendChild(chip);
+    }
 
     for (let j = 0; j < n; j++) {
-        const th = document.createElement('th');
-        th.className = 'demand-cell';
-        const val = (!skipPreserve && prevDemands[j] !== '') ? prevDemands[j] : '';
-        th.innerHTML = `<span class="cell-tag">B<sub>${j+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="demand-${j}" placeholder="0" value="${val}">`;
-        headerRow.appendChild(th);
+        const dVal = (!skipPreserve && prevDemands[j] !== '') ? prevDemands[j] : '';
+        const chip = document.createElement('div');
+        chip.className = 'vector-chip demand-chip';
+        chip.innerHTML = `<span class="vector-chip-label">B<sub>${j+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="demand-${j}" placeholder="0" value="${dVal}">`;
+        demandsBox.appendChild(chip);
     }
-    table.appendChild(headerRow);
 
     for (let i = 0; i < m; i++) {
         const tr = document.createElement('tr');
-        const th = document.createElement('th');
-        th.className = 'supply-cell';
-        const sVal = (!skipPreserve && prevSupplies[i] !== '') ? prevSupplies[i] : '';
-        th.innerHTML = `<div class="supply-inner"><span class="cell-tag">A<sub>${i+1}</sub></span><input type="number" step="any" min="0" inputmode="decimal" id="supply-${i}" placeholder="0" value="${sVal}"></div>`;
-        tr.appendChild(th);
-
         for (let j = 0; j < n; j++) {
             const td = document.createElement('td');
             const cVal = (!skipPreserve && prevCosts[i] && prevCosts[i][j] !== '') ? prevCosts[i][j] : '';
-            td.innerHTML = `<input type="number" step="any" min="0" inputmode="decimal" id="cost-${i}-${j}" placeholder="0" value="${cVal}">`;
+            td.innerHTML = `<input type="number" step="any" min="0" inputmode="decimal" id="cost-${i}-${j}" placeholder="0" value="${cVal}" aria-label="Тариф c(${i+1},${j+1})">`;
             tr.appendChild(td);
         }
         table.appendChild(tr);
     }
 
-    table.querySelectorAll('input').forEach(inp => {
+    document.querySelectorAll('.matrix-section input').forEach(inp => {
+        inp.addEventListener('focus', () => inp.select());
         inp.addEventListener('input', () => {
             updateBalanceIndicator();
             saveStateToStorage();
